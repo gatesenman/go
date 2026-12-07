@@ -1166,16 +1166,16 @@ func (d *decoder[T]) kMap(f *decFnInfo, rv reflect.Value) {
 			case reflect.Ptr, reflect.Map: // ok to decode directly into map
 				doMapSet = false
 			case reflect.Interface:
-				// if an interface{}, just decode into it iff a non-nil ptr/map, else allocate afresh
+				// Decode into the contained value only for a non-nil ptr/map.
+				// Other concrete types (e.g. []byte) must be replaced: reusing a
+				// prior slice when the stream value is a different shape leaves
+				// stale tail bytes (see #459).
 				rvvn = rvv.Elem()
 				if k := rvvn.Kind(); (k == reflect.Ptr || k == reflect.Map) && !rvIsNil(rvvn) {
 					d.decodeValueNoCheckNil(rvvn, nil) // valFn is incorrect here
 					continue
 				}
-				// make addressable (so we can set the interface)
-				rvvn = rvZeroAddrK(vtype, vtypeKind)
-				rvSetIntf(rvvn, rvv)
-				rvv = rvvn
+				goto NEW_RVV
 			default:
 				// make addressable (so you can set the slice/array elements, etc)
 				if vTransient {

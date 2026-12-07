@@ -2456,16 +2456,16 @@ func (d *decoderMsgpackBytes) kMap(f *decFnInfo, rv reflect.Value) {
 			case reflect.Ptr, reflect.Map:
 				doMapSet = false
 			case reflect.Interface:
-
+				// Decode into the contained value only for a non-nil ptr/map.
+				// Other concrete types (e.g. []byte) must be replaced: reusing a
+				// prior slice when the stream value is a different shape leaves
+				// stale tail bytes (see #459).
 				rvvn = rvv.Elem()
 				if k := rvvn.Kind(); (k == reflect.Ptr || k == reflect.Map) && !rvIsNil(rvvn) {
 					d.decodeValueNoCheckNil(rvvn, nil)
 					continue
 				}
-
-				rvvn = rvZeroAddrK(vtype, vtypeKind)
-				rvSetIntf(rvvn, rvv)
-				rvv = rvvn
+				goto NEW_RVV
 			default:
 
 				if vTransient {
@@ -6481,16 +6481,16 @@ func (d *decoderMsgpackIO) kMap(f *decFnInfo, rv reflect.Value) {
 			case reflect.Ptr, reflect.Map:
 				doMapSet = false
 			case reflect.Interface:
-
+				// Decode into the contained value only for a non-nil ptr/map.
+				// Other concrete types (e.g. []byte) must be replaced: reusing a
+				// prior slice when the stream value is a different shape leaves
+				// stale tail bytes (see #459).
 				rvvn = rvv.Elem()
 				if k := rvvn.Kind(); (k == reflect.Ptr || k == reflect.Map) && !rvIsNil(rvvn) {
 					d.decodeValueNoCheckNil(rvvn, nil)
 					continue
 				}
-
-				rvvn = rvZeroAddrK(vtype, vtypeKind)
-				rvSetIntf(rvvn, rvv)
-				rvv = rvvn
+				goto NEW_RVV
 			default:
 
 				if vTransient {
